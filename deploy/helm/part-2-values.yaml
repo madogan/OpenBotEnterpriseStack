@@ -1,0 +1,132 @@
+# EXAMPLE — overlay for the upstream openbot-bundle chart 1.4.3.
+# Replace example domains, identity settings and CIDRs before installing.
+# Supply secrets through a separate file outside this repository or through
+# openbot.secrets.existingSecret. See README.md.
+
+# Learning reads finished conversations. It runs only manually until automation
+# is enabled; disable its automatic runs and route the agent to the gateway.
+learning:
+  model: openai/enterprise-default
+
+intelligence:
+  learning:
+    automation:
+      enabled: false
+    agent:
+      env:
+        - name: LEARNING_AGENT_MODEL
+          valueFrom:
+            secretKeyRef:
+              name: openbot-intel-learning
+              key: learning-agent-model
+        - name: OPENAI_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: openbot-intel-learning
+              key: openai-api-key
+              optional: true
+        - name: ANTHROPIC_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: openbot-intel-learning
+              key: anthropic-api-key
+              optional: true
+        - name: LEARNING_AGENT_MODEL_BASE_URL
+          value: http://llm-gateway.ai-gateway.svc.cluster.local:4000/v1
+
+openbot:
+  image:
+    tag: v1.4.3
+    digest: sha256:3f4c180f1647eb96c06cbaec2231443c1d89a3bd488248bd5cc8994980092d64
+
+  # Disabling vendor management requires a paid license that allows it.
+  # On a trial license, keep management enabled or do not use this environment.
+  management:
+    enabled: false
+
+  config:
+    model:
+      provider: openai
+      name: enterprise-default
+      openaiBaseUrl: http://llm-gateway.ai-gateway.svc.cluster.local:4000/v1
+    extraEnv:
+      - name: OPENBOT_PERSONAL_AI
+        value: ""
+      - name: OPENBOT_UPDATE_CHECK
+        value: "off"
+      - name: OPENBOT_MODEL_CAPABILITIES_URL
+        value: "off"
+      - name: OPENBOT_PRODUCT_TELEMETRY
+        value: "0"
+      - name: OPENBOT_BUG_REPORTS
+        value: "off"
+    singleUser: false
+    publicUrl: https://openbot.example.com
+    initialAdminEmails: admin@example.com
+    allowedEmailDomains: example.com
+    productAnalytics: false
+    auth:
+      # Bootstrap identity provider. Register Keycloak or AD at runtime in Part 3.
+      okta:
+        clientId: replace-with-client-id
+        issuer: https://identity.example.com
+    organizations:
+      # One organization for the company; refuses creation of additional ones.
+      authority: local
+
+  computers:
+    mode: sandbox
+    sharedModeAcknowledged: false
+    isolatedBots: true
+    limits:
+      # Illustrative quotas.
+      perOrganization: 200
+      perPerson: 5
+    extraEnv:
+      - name: EGRESS_PROXY_DEFAULT
+        value: http://egress-proxy.ai-gateway.svc.cluster.local:3128
+
+  networkPolicy:
+    enabled: true
+    # Example addresses only. Replace with this cluster's API endpoints and Service range.
+    kubernetesApiEndpointCidrs:
+      - 10.0.0.10/32
+    kubernetesApiCidr: 10.96.0.1/32
+    extraEgress:
+      - to:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: ai-gateway
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: llm-gateway
+        ports:
+          - port: 4000
+            protocol: TCP
+    computerExtraEgress:
+      - to:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: ai-gateway
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: egress-proxy
+        ports:
+          - port: 3128
+            protocol: TCP
+    computerDeniedCidrs:
+      - 100.64.0.0/10
+    computerDnsTo:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: kube-system
+        podSelector:
+          matchLabels:
+            k8s-app: kube-dns
+    dnsTo:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: kube-system
+        podSelector:
+          matchLabels:
+            k8s-app: kube-dns

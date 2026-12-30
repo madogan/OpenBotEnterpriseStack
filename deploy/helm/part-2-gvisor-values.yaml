@@ -1,0 +1,6 @@
+# EXAMPLE — optional overlay. Requires an existing RuntimeClass named gvisor.
+# Configure runsc with allow-suid = "true" as described in the upstream chart.
+openbot:
+  computers:
+    runtimeClassName: gvisor
+    chromiumSandbox: "on"
