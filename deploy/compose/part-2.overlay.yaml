@@ -1,0 +1,163 @@
+# EXAMPLE — overlay for CopilotKit/OpenBot v1.4.3 docker-compose.yml.
+# Use ./deploy/compose/part-2.sh, which sets absolute bind-mount paths.
+# Local evaluation only. Docker Compose segments these networks but does not
+# replace a perimeter firewall.
+
+services:
+  server:
+    profiles: ["openbot"]
+    image: ghcr.io/copilotkit/openbot@sha256:3f4c180f1647eb96c06cbaec2231443c1d89a3bd488248bd5cc8994980092d64
+    environment:
+      BOT_PROVIDER: openai
+      BOT_MODEL: enterprise-default
+      OPENAI_BASE_URL: http://llm-gateway:4000/v1
+      OPENAI_API_KEY: ${OPENBOT_LLM_KEY:-}
+      ANTHROPIC_API_KEY: ""
+      OPENBOT_PERSONAL_AI: ""
+      COPILOTKIT_TELEMETRY_DISABLED: "1"
+      OPENBOT_PRODUCT_TELEMETRY: "0"
+      OPENBOT_UPDATE_CHECK: "off"
+      OPENBOT_BUG_REPORTS: "off"
+      OPENBOT_MODEL_CAPABILITIES_URL: "off"
+      COMPUTER_SUPERVISOR_URL: http://supervisor:4300
+      LANGGRAPH_TS_AG_UI_URL: http://agent-langgraph-ts:4215/
+      MANAGED_AGENT_TOKEN: ${MANAGED_AGENT_TOKEN:?run deploy/compose/init-env.py}
+      MODEL_GATEWAY_TOKEN: ${MODEL_GATEWAY_TOKEN:?run deploy/compose/init-env.py}
+      AGENT_TOOL_TOKEN: ${AGENT_TOOL_TOKEN:?run deploy/compose/init-env.py}
+      SUPERVISOR_TOKEN: ${SUPERVISOR_TOKEN:?run deploy/compose/init-env.py}
+      COMPUTER_TOKEN: ${COMPUTER_TOKEN:?run deploy/compose/init-env.py}
+    networks:
+      - model-access
+      - engine
+
+  agent-computer:
+    image: ghcr.io/copilotkit/openbot@sha256:3f4c180f1647eb96c06cbaec2231443c1d89a3bd488248bd5cc8994980092d64
+    ports: !reset []
+    environment:
+      COMPUTER_TOKEN: ${COMPUTER_TOKEN:?run deploy/compose/init-env.py}
+      EGRESS_PROXY_DEFAULT: http://egress-proxy:3128
+
+  supervisor:
+    image: ghcr.io/copilotkit/openbot-supervisor@sha256:ecad5e5def8af815122405cb65674ed523db33eb1744d9c8a31bd332749923d3
+    ports: !reset []
+    environment:
+      SUPERVISOR_TOKEN: ${SUPERVISOR_TOKEN:?run deploy/compose/init-env.py}
+      COMPUTER_TOKEN: ${COMPUTER_TOKEN:?run deploy/compose/init-env.py}
+      COMPUTER_IMAGE: ghcr.io/copilotkit/openbot@sha256:3f4c180f1647eb96c06cbaec2231443c1d89a3bd488248bd5cc8994980092d64
+      COMPUTER_NAMESPACE: openbot-enterprise
+      COMPUTER_NETWORK: openbot-enterprise_default
+      COMPUTER_RUNTIME: ${COMPUTER_RUNTIME:-}
+      # Illustrative 2 GiB limit per computer.
+      COMPUTER_MEMORY_BYTES: "2147483648"
+      EGRESS_PROXY_DEFAULT: http://egress-proxy:3128
+
+  agent-langgraph-ts:
+    image: ghcr.io/copilotkit/openbot-agent-langgraph-ts@sha256:7fddf70bd8016b11d413be0af0c0b82d0f534e16ff13f35c3b389677ad5a30ee
+    pull_policy: missing
+    ports: !reset []
+    environment:
+      MANAGED_AGENT_TOKEN: ${MANAGED_AGENT_TOKEN:?run deploy/compose/init-env.py}
+      BOT_PROVIDER: openai
+      BOT_MODEL: enterprise-default
+      OPENBOT_MODEL_GATEWAY_URL: http://server:3001/api/model-provider
+      OPENAI_API_KEY: ${MODEL_GATEWAY_TOKEN:?run deploy/compose/init-env.py}
+      OPENAI_BASE_URL: http://server:3001/api/model-provider/v1
+      ANTHROPIC_API_KEY: ""
+      GOOGLE_API_KEY: ""
+    networks:
+      - engine
+
+  llm-gateway:
+    profiles: ["openbot", "gateway"]
+    image: ghcr.io/berriai/litellm@sha256:3da50b8ad7c69c7188b1da1bde3c42f0b60d87abdf4d931a374e916dfc041c31 # v1.116.0
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?run deploy/compose/init-env.py}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?run deploy/compose/init-env.py}
+      DATABASE_URL: postgresql://litellm:${GATEWAY_DB_PASSWORD:?run deploy/compose/init-env.py}@gateway-db:5432/litellm
+      STORE_MODEL_IN_DB: "False"
+      MODEL_SERVER_API_KEY: ${MODEL_SERVER_API_KEY:-}
+      PRESIDIO_ANALYZER_API_BASE: http://presidio-analyzer:3000
+      PRESIDIO_ANONYMIZER_API_BASE: http://presidio-anonymizer:3000
+      LITELLM_LOG: INFO
+    ports:
+      # Administrative access for bootstrap only. Gateway itself requires authentication.
+      - "127.0.0.1:4000:4000"
+    volumes:
+      - type: bind
+        source: ${STACK_ROOT:?use part-2.sh}/services/llm-gateway/config.yaml
+        target: /app/config.yaml
+        read_only: true
+    depends_on:
+      gateway-db:
+        condition: service_healthy
+      presidio-analyzer:
+        condition: service_started
+      presidio-anonymizer:
+        condition: service_started
+    networks:
+      - model-access
+      - gateway-data
+      - gateway-egress
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  gateway-db:
+    profiles: ["openbot", "gateway"]
+    image: postgres:16
+    environment:
+      POSTGRES_USER: litellm
+      POSTGRES_PASSWORD: ${GATEWAY_DB_PASSWORD:?run deploy/compose/init-env.py}
+      POSTGRES_DB: litellm
+    volumes:
+      - gateway-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "litellm", "-d", "litellm"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - gateway-data
+
+  presidio-analyzer:
+    profiles: ["openbot", "gateway"]
+    # Evaluation tag; pin a reviewed digest before production.
+    image: mcr.microsoft.com/presidio-analyzer:latest
+    environment:
+      GRPC_PORT: "5001"
+    networks:
+      - gateway-data
+
+  presidio-anonymizer:
+    profiles: ["openbot", "gateway"]
+    # Evaluation tag; pin a reviewed digest before production.
+    image: mcr.microsoft.com/presidio-anonymizer:latest
+    networks:
+      - gateway-data
+
+  egress-proxy:
+    profiles: ["openbot", "gateway"]
+    # Evaluation image; pin a reviewed digest before production.
+    image: ubuntu/squid:latest
+    volumes:
+      - type: bind
+        source: ${STACK_ROOT:?use part-2.sh}/deploy/egress/squid.conf
+        target: /etc/squid/squid.conf
+        read_only: true
+    networks:
+      - default
+      - browser-egress
+
+networks:
+  engine:
+    internal: true
+  model-access:
+    internal: true
+  gateway-data:
+    internal: true
+  gateway-egress:
+  browser-egress:
+
+volumes:
+  gateway-db-data:

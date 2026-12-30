@@ -1,0 +1,60 @@
+# EXAMPLE — Part 2 LLM Gateway reference configuration (LiteLLM).
+# Replace the internal model endpoints and model names before use.
+# Both deployments must be approved for the same data classification.
+# Restrict caller access with virtual keys; see create-virtual-key.py.
+
+model_list:
+  - model_name: enterprise-default
+    litellm_params:
+      model: openai/replace-with-primary-model
+      api_base: http://models.internal.example:8000/v1
+      api_key: os.environ/MODEL_SERVER_API_KEY
+  - model_name: enterprise-fallback
+    litellm_params:
+      model: openai/replace-with-fallback-model
+      api_base: http://models-fallback.internal.example:8000/v1
+      api_key: os.environ/MODEL_SERVER_API_KEY
+
+router_settings:
+  # Illustrative limits; tune for the model servers and workloads.
+  num_retries: 1
+  timeout: 120
+  fallbacks:
+    - enterprise-default:
+        - enterprise-fallback
+  # No content-policy fallback: a refusal must not be routed around policy.
+
+guardrails:
+  - guardrail_name: presidio-pii
+    litellm_params:
+      guardrail: presidio
+      mode: pre_call
+      default_on: true
+      presidio_language: en
+      output_parse_pii: false
+      apply_to_output: true
+      mask_tool_calls: true
+      pii_entities_config:
+        CREDIT_CARD: BLOCK
+        US_SSN: BLOCK
+        EMAIL_ADDRESS: MASK
+        PHONE_NUMBER: MASK
+        PERSON: MASK
+
+litellm_settings:
+  cache: false
+  turn_off_message_logging: true
+  redact_user_api_key_info: true
+  json_logs: true
+  request_correlation_in_logs: true
+  strip_base64_files_from_logs: true
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  store_model_in_db: false
+  store_prompts_in_spend_logs: false
+  allow_client_side_credentials: false
+  enforce_fallback_model_access: true
+  enforce_fallback_budget: true
+  disable_fallbacks_on_per_model_rate_limits: true

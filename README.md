@@ -2,12 +2,12 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![Reference Architecture](https://img.shields.io/badge/Reference%20Architecture-Blog%20Post-blue.svg)](https://muhammedalidogan.com/blog/enterprise-agentic-ai-reference-architecture)
-[![Status](https://img.shields.io/badge/Status-Blueprint%20%26%20Series%20Introduction-lightgrey.svg)](#status)
+[![Status](https://img.shields.io/badge/Status-Part%202%20Draft-lightgrey.svg)](#status)
 [![OpenBot](https://img.shields.io/badge/Centered%20on-OpenBot%20(MIT)-green.svg)](https://github.com/CopilotKit/OpenBot)
 
 > **From Chatbots to Digital Staff.** The [Enterprise Agentic AI Reference Architecture](https://muhammedalidogan.com/blog/enterprise-agentic-ai-reference-architecture), implemented as a runnable open-source stack centered on [OpenBot](https://open.bot) — composed around it, not forked from it.
 
-**Currently at: Blueprint & Series Introduction**
+**Currently at: Part 2 — Core Self-Hosting, Isolation, and the LLM Gateway (draft)**
 
 ---
 
@@ -127,14 +127,15 @@ See [ADR 0001](./docs/adr/0001-composition-over-forking.md).
 
 Six parts. Each blog post corresponds to one runnable stage of this repository.
 
-| Part | Title | What it covers | Repository stage |
-| --- | --- | --- | --- |
-| **Part 1** | Series Introduction: From Chatbots to Digital Staff | The 4+1 planes, the OpenBot gap analysis, why composition over forking, and the roadmap for Parts 2–6. | Blueprint (this README and `docs/`) |
-| **Part 2** | Core Self-Hosting: Runtime, Isolation, and Model Path | OpenBot on Kubernetes (Helm) and locally (Compose), per-user / per-bot sandbox isolation, egress allowlist, connection to a central LLM Gateway. | `deploy/` |
-| **Part 3** | Enterprise Identity and Multi-Agent Delegation | Keycloak or Active Directory with SAML/OIDC SSO; the three identities (human, agent, service) and their permission intersection; scoped RFC 8693 delegation from the user through Agent A and Agent B to MCP. | `identity/keycloak/` |
-| **Part 4** | Federated MCP Gateway and Tool Governance | Routing all MCP traffic through one gateway; T0–T3 classification and dynamic elevation; fail-closed policy; version-pinned catalog; tool poisoning and shadowing defenses. | `services/mcp-gateway/` |
-| **Part 5** | External Approval Service and ITSM Change Management | T2 approvals and T3 ITSM-bound approvals outside chat: single-use opaque operation reference, context binding, sequential reviewers, maintenance-window check, atomic consumption. | `services/approval-itsm/` |
-| **Part 6** | Observability, SIEM, Kill Switch, and the End-to-End Scenario | Correlated traces and audit from the user request to the MCP call, SIEM export, kill switch, and a full T1 → T2 → T3 IT operations scenario verified against the L1–L8 checklist. | `observability/`, `scenarios/` |
+| Part | Title | What it covers | Repository stage | Status |
+| --- | --- | --- | --- | --- |
+| **Part 1** | Series Introduction: From Chatbots to Digital Staff | The 4+1 planes, the OpenBot gap analysis, why composition over forking, and the roadmap for Parts 2–6. | Blueprint (this README and `docs/`) | Published — [Part 1](https://muhammedalidogan.com/blog/openbot-enterprise-stack-part-1-intro) |
+| **Part 2** | Core Self-Hosting: Runtime, Isolation, and Model Path | OpenBot on Kubernetes (Helm) and locally (Compose), per-user / per-bot sandbox isolation, egress allowlist, connection to a central LLM Gateway. | `deploy/`, `services/llm-gateway/` | Draft — [Part 2](LINK_PLACEHOLDER) |
+| **Part 3** | Enterprise Identity and Multi-Agent Delegation | Keycloak or Active Directory with SAML/OIDC SSO; the three identities (human, agent, service) and their permission intersection; scoped RFC 8693 delegation from the user through Agent A and Agent B to MCP. | `identity/keycloak/` | Planned |
+| **Part 4** | Federated MCP Gateway and Tool Governance | Routing all MCP traffic through one gateway; T0–T3 classification and dynamic elevation; fail-closed policy; version-pinned catalog; tool poisoning and shadowing defenses. | `services/mcp-gateway/` | Planned |
+| **Part 5** | External Approval Service and ITSM Change Management | T2 approvals and T3 ITSM-bound approvals outside chat: single-use opaque operation reference, context binding, sequential reviewers, maintenance-window check, atomic consumption. | `services/approval-itsm/` | Planned |
+| **Part 6** | Observability, SIEM, Kill Switch, and the End-to-End Scenario | Correlated traces and audit from the user request to the MCP call, SIEM export, kill switch, and a full T1 → T2 → T3 IT operations scenario verified against the L1–L8 checklist. | `observability/`, `scenarios/` | Planned |
+
 
 ## Repository Layout
 
@@ -146,13 +147,17 @@ OpenBotEnterpriseStack/
 │   ├── architecture.md            # 4+1 planes, identity intersection, T0–T3 matrix, invariants
 │   ├── l1-l8-checklist.md         # Defense-in-depth verification checklist
 │   └── adr/
-│       └── 0001-composition-over-forking.md
+│       ├── 0001-composition-over-forking.md
+│       └── 0002-llm-gateway.md
 ├── deploy/
 │   ├── compose/                   # Local Docker Compose profiles (Part 2)
-│   └── helm/                      # Kubernetes Helm values and templates (Part 2)
+│   ├── helm/                      # Kubernetes Helm values and templates (Part 2)
+│   ├── k8s/                       # Gateway workloads and NetworkPolicies (Part 2)
+│   └── egress/                    # Browser egress proxy allowlist (Part 2)
 ├── identity/
 │   └── keycloak/                  # Reference realm: OIDC/SAML, roles, token exchange (Part 3)
 ├── services/
+│   ├── llm-gateway/               # LLM Gateway configuration and virtual keys (Part 2)
 │   ├── mcp-gateway/               # Federated MCP Gateway (Part 4)
 │   └── approval-itsm/             # Approval Service and ITSM bridge (Part 5)
 ├── observability/                 # OpenTelemetry, correlation, SIEM, kill switch (Part 6)
@@ -161,14 +166,15 @@ OpenBotEnterpriseStack/
 
 ## Status
 
-**Currently at: Blueprint & Series Introduction.**
+**Currently at: Part 2 — Core Self-Hosting, Isolation, and the LLM Gateway (draft).**
 
-The repository contains the architecture blueprint and module placeholders. No deployable configuration is included yet. Each later part adds the working stage listed in the roadmap.
+The repository contains Part 2 example deployment profiles for Docker Compose and Kubernetes, plus an LLM Gateway configuration. The Helm values have been rendered offline; the full stack has not been run end to end. Later parts remain placeholders. The Part 2 blog link in the roadmap is a placeholder until publication.
 
 ## Documentation
 
 - [Architecture](./docs/architecture.md)
 - [ADR 0001: Composition over Forking](./docs/adr/0001-composition-over-forking.md)
+- [ADR 0002: Central Self-Hosted LLM Gateway](./docs/adr/0002-llm-gateway.md)
 - [L1–L8 Defense-in-Depth Checklist](./docs/l1-l8-checklist.md)
 - [Reference architecture post](https://muhammedalidogan.com/blog/enterprise-agentic-ai-reference-architecture)
 
