@@ -139,4 +139,4 @@ Directory naming prefixes such as `act.*` and `svc.*` are distinct from RFC 8693
 
 **Series part:** Part 3 — Enterprise Identity and Multi-Agent Delegation.
 
-**Status:** Draft for approval.
+**Status:** Published on 1 January 2027 — [Part 3](https://muhammedalidogan.com/blog/openbot-enterprise-stack-part-3-identity-delegation).

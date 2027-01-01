@@ -2,12 +2,12 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![Reference Architecture](https://img.shields.io/badge/Reference%20Architecture-Blog%20Post-blue.svg)](https://muhammedalidogan.com/blog/enterprise-agentic-ai-reference-architecture)
-[![Status](https://img.shields.io/badge/Status-Part%203%20Draft-lightgrey.svg)](#status)
+[![Status](https://img.shields.io/badge/Status-Part%203%20Published-brightgreen.svg)](#status)
 [![OpenBot](https://img.shields.io/badge/Centered%20on-OpenBot%20(MIT)-green.svg)](https://github.com/CopilotKit/OpenBot)
 
 > **From Chatbots to Digital Staff.** The [Enterprise Agentic AI Reference Architecture](https://muhammedalidogan.com/blog/enterprise-agentic-ai-reference-architecture), implemented as a runnable open-source stack centered on [OpenBot](https://open.bot) — composed around it, not forked from it.
 
-**Currently at: Part 3 — Enterprise Identity and Multi-Agent Delegation (draft)**
+**Currently at: Part 3 — Enterprise Identity and Multi-Agent Delegation (published 1 January 2027)**
 
 ---
 
@@ -131,7 +131,7 @@ Six parts. Each blog post corresponds to one runnable stage of this repository.
 | --- | --- | --- | --- | --- |
 | **Part 1** | Series Introduction: From Chatbots to Digital Staff | The 4+1 planes, the OpenBot gap analysis, why composition over forking, and the roadmap for Parts 2–6. | Blueprint (this README and `docs/`) | Published — [Part 1](https://muhammedalidogan.com/blog/openbot-enterprise-stack-part-1-intro) |
 | **Part 2** | Core Self-Hosting: Runtime, Isolation, and Model Path | OpenBot on Kubernetes (Helm) and locally (Compose), per-user / per-bot sandbox isolation, egress allowlist, connection to a central LLM Gateway. | `deploy/`, `services/llm-gateway/` | Published — [Part 2](https://muhammedalidogan.com/blog/openbot-enterprise-stack-part-2-self-hosting-llm-gateway) |
-| **Part 3** | Enterprise Identity and Multi-Agent Delegation | Keycloak or Active Directory with SAML/OIDC SSO; the three identities (human, agent, service) and their permission intersection; scoped RFC 8693 delegation from the user through Agent A and Agent B to MCP. | `identity/keycloak/` | Draft — [Part 3](https://muhammedalidogan.com/blog/openbot-enterprise-stack-part-3-identity-delegation) |
+| **Part 3** | Enterprise Identity and Multi-Agent Delegation | Keycloak or Active Directory with SAML/OIDC SSO; the three identities (human, agent, service) and their permission intersection; scoped RFC 8693 delegation from the user through Agent A and Agent B to MCP. | `identity/keycloak/` | Published — [Part 3](https://muhammedalidogan.com/blog/openbot-enterprise-stack-part-3-identity-delegation) |
 | **Part 4** | Federated MCP Gateway and Tool Governance | Routing all MCP traffic through one gateway; T0–T3 classification and dynamic elevation; fail-closed policy; version-pinned catalog; tool poisoning and shadowing defenses. | `services/mcp-gateway/` | Planned |
 | **Part 5** | External Approval Service and ITSM Change Management | T2 approvals and T3 ITSM-bound approvals outside chat: single-use opaque operation reference, context binding, sequential reviewers, maintenance-window check, atomic consumption. | `services/approval-itsm/` | Planned |
 | **Part 6** | Observability, SIEM, Kill Switch, and the End-to-End Scenario | Correlated traces and audit from the user request to the MCP call, SIEM export, kill switch, and a full T1 → T2 → T3 IT operations scenario verified against the L1–L8 checklist. | `observability/`, `scenarios/` | Planned |
@@ -167,7 +167,7 @@ OpenBotEnterpriseStack/
 
 ## Status
 
-**Currently at: Part 3 — Enterprise Identity and Multi-Agent Delegation (draft).**
+**Currently at: Part 3 — Enterprise Identity and Multi-Agent Delegation (published 1 January 2027).**
 
 The repository contains Part 2 example deployment profiles for Docker Compose and Kubernetes, an LLM Gateway configuration, and the Part 3 reference Keycloak realm with token exchange examples and a delegation validator. Tested locally on 1 January 2027 with Docker Compose v5.6.1 and Keycloak 26.8.4: the Part 2 gateway services (LiteLLM with Presidio, virtual keys, budgets and limits, and the Squid egress proxy) ran with a local mock model, and the Part 3 realm imported into Keycloak and completed the standard token exchange chain, checked with the delegation validator. The OpenBot server itself was not started, because it requires an Intelligence key or license, and the Kubernetes manifests were only validated statically. Later parts remain placeholders.
 
