@@ -1,0 +1,613 @@
+{
+  "realm": "openbot-enterprise",
+  "displayName": "OpenBot Enterprise Example",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 28800,
+  "eventsEnabled": true,
+  "eventsExpiration": 604800,
+  "enabledEventTypes": [
+    "LOGIN",
+    "LOGIN_ERROR",
+    "LOGOUT",
+    "CLIENT_LOGIN",
+    "CLIENT_LOGIN_ERROR",
+    "IDENTITY_PROVIDER_LOGIN",
+    "IDENTITY_PROVIDER_LOGIN_ERROR",
+    "IDENTITY_PROVIDER_FIRST_LOGIN",
+    "TOKEN_EXCHANGE",
+    "TOKEN_EXCHANGE_ERROR"
+  ],
+  "eventsListeners": [
+    "jboss-logging"
+  ],
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": false,
+  "roles": {
+    "realm": [
+      {
+        "name": "agent-user",
+        "description": "Human user permitted to use enterprise agents"
+      },
+      {
+        "name": "agent-a-workload",
+        "description": "Workload identity of agent-a"
+      },
+      {
+        "name": "agent-b-workload",
+        "description": "Workload identity of agent-b"
+      }
+    ],
+    "client": {
+      "https://mcp.example.com/mcp": [
+        {
+          "name": "documents-reader",
+          "description": "Read documents through the example MCP server"
+        }
+      ]
+    }
+  },
+  "groups": [
+    {
+      "id": "ai-users-group",
+      "name": "ai-users",
+      "path": "/ai-users",
+      "realmRoles": [
+        "agent-user"
+      ],
+      "clientRoles": {
+        "https://mcp.example.com/mcp": [
+          "documents-reader"
+        ]
+      }
+    }
+  ],
+  "clients": [
+    {
+      "id": "openbot-client",
+      "clientId": "openbot",
+      "name": "openbot",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "bearerOnly": false,
+      "clientAuthenticatorType": "client-secret",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "consentRequired": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [
+        "https://openbot.example.com/api/auth/callback/keycloak"
+      ],
+      "webOrigins": [
+        "https://openbot.example.com"
+      ],
+      "defaultClientScopes": [
+        "basic"
+      ],
+      "optionalClientScopes": [
+        "documents.read",
+        "inventory.read",
+        "tickets.write"
+      ],
+      "attributes": {
+        "access.token.lifespan": "300",
+        "standard.token.exchange.enabled": "true",
+        "standard.token.exchange.allowTokenExpirationAfterSubjectTokenExpiration": "false",
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-agent-a",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "agent-a",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ],
+      "secret": "${env.OPENBOT_CLIENT_SECRET}"
+    },
+    {
+      "id": "agent-a-client",
+      "clientId": "agent-a",
+      "name": "agent-a",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "bearerOnly": false,
+      "clientAuthenticatorType": "client-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "consentRequired": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [],
+      "webOrigins": [],
+      "defaultClientScopes": [
+        "basic"
+      ],
+      "optionalClientScopes": [
+        "documents.read",
+        "inventory.read"
+      ],
+      "attributes": {
+        "access.token.lifespan": "180",
+        "standard.token.exchange.enabled": "true",
+        "standard.token.exchange.allowTokenExpirationAfterSubjectTokenExpiration": "false",
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-agent-b",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "agent-b",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ],
+      "secret": "${env.AGENT_A_CLIENT_SECRET}"
+    },
+    {
+      "id": "agent-b-client",
+      "clientId": "agent-b",
+      "name": "agent-b",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "bearerOnly": false,
+      "clientAuthenticatorType": "client-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "consentRequired": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [],
+      "webOrigins": [],
+      "defaultClientScopes": [
+        "basic"
+      ],
+      "optionalClientScopes": [
+        "documents.read"
+      ],
+      "attributes": {
+        "access.token.lifespan": "120",
+        "standard.token.exchange.enabled": "true",
+        "standard.token.exchange.allowTokenExpirationAfterSubjectTokenExpiration": "false",
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-mcp-server",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "https://mcp.example.com/mcp",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ],
+      "secret": "${env.AGENT_B_CLIENT_SECRET}"
+    },
+    {
+      "id": "mcp-documents-client",
+      "clientId": "https://mcp.example.com/mcp",
+      "name": "Example documents MCP server",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "bearerOnly": false,
+      "clientAuthenticatorType": "client-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "consentRequired": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [],
+      "webOrigins": [],
+      "defaultClientScopes": [
+        "basic"
+      ],
+      "optionalClientScopes": [],
+      "attributes": {
+        "access.token.lifespan": "120",
+        "standard.token.exchange.enabled": "false",
+        "standard.token.exchange.allowTokenExpirationAfterSubjectTokenExpiration": "false",
+        "pkce.code.challenge.method": "S256",
+        "resource_url": "https://mcp.example.com/mcp"
+      },
+      "protocolMappers": []
+    },
+    {
+      "id": "openbot-saml-client",
+      "clientId": "https://openbot.example.com/saml",
+      "name": "OpenBot SAML alternative",
+      "enabled": false,
+      "protocol": "saml",
+      "publicClient": false,
+      "redirectUris": [
+        "https://openbot.example.com/saml/*"
+      ],
+      "attributes": {
+        "saml.client.signature": "true",
+        "saml.server.signature": "true",
+        "saml.assertion.signature": "true",
+        "saml_name_id_format": "persistent"
+      }
+    }
+  ],
+  "clientScopes": [
+    {
+      "name": "basic",
+      "description": "OpenID Connect scope for add all basic claims to the token",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "auth_time",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.session.note": "AUTH_TIME",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "auth_time",
+            "jsonType.label": "long"
+          }
+        },
+        {
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "documents.read",
+      "description": "Read documents",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Read documents"
+      },
+      "protocolMappers": []
+    },
+    {
+      "name": "inventory.read",
+      "description": "Read infrastructure inventory",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Read infrastructure inventory"
+      },
+      "protocolMappers": []
+    },
+    {
+      "name": "tickets.write",
+      "description": "Create and update tickets",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Create and update tickets"
+      },
+      "protocolMappers": []
+    }
+  ],
+  "defaultDefaultClientScopes": [
+    "basic"
+  ],
+  "defaultOptionalClientScopes": [],
+  "scopeMappings": [
+    {
+      "client": "agent-a",
+      "roles": [
+        "agent-user"
+      ]
+    },
+    {
+      "client": "agent-b",
+      "roles": [
+        "agent-user"
+      ]
+    },
+    {
+      "client": "openbot",
+      "roles": [
+        "agent-user"
+      ]
+    }
+  ],
+  "clientScopeMappings": {
+    "https://mcp.example.com/mcp": [
+      {
+        "client": "openbot",
+        "roles": [
+          "documents-reader"
+        ]
+      },
+      {
+        "client": "agent-a",
+        "roles": [
+          "documents-reader"
+        ]
+      },
+      {
+        "client": "agent-b",
+        "roles": [
+          "documents-reader"
+        ]
+      }
+    ]
+  },
+  "users": [
+    {
+      "username": "service-account-agent-a",
+      "enabled": true,
+      "serviceAccountClientLink": "agent-a-client",
+      "realmRoles": [
+        "agent-a-workload"
+      ]
+    },
+    {
+      "username": "service-account-agent-b",
+      "enabled": true,
+      "serviceAccountClientLink": "agent-b-client",
+      "realmRoles": [
+        "agent-b-workload"
+      ]
+    }
+  ],
+  "identityProviders": [
+    {
+      "enabled": false,
+      "trustEmail": false,
+      "storeToken": false,
+      "firstBrokerLoginFlowAlias": "first broker login",
+      "alias": "corporate-saml",
+      "displayName": "Corporate SAML",
+      "providerId": "saml",
+      "config": {
+        "idpEntityId": "https://adfs.example.com/adfs/services/trust",
+        "entityId": "https://sso.example.com/realms/openbot-enterprise",
+        "singleSignOnServiceUrl": "https://adfs.example.com/adfs/ls/",
+        "singleLogoutServiceUrl": "https://adfs.example.com/adfs/ls/",
+        "useMetadataDescriptorUrl": "true",
+        "metadataDescriptorUrl": "https://adfs.example.com/FederationMetadata/2007-06/FederationMetadata.xml",
+        "validateSignature": "true",
+        "wantAssertionsSigned": "true",
+        "wantAuthnRequestsSigned": "true",
+        "postBindingAuthnRequest": "true",
+        "postBindingResponse": "true",
+        "nameIDPolicyFormat": "urn:oasis:names:tc:SAML:2.0:nameid-format:persistent",
+        "syncMode": "IMPORT"
+      }
+    },
+    {
+      "enabled": false,
+      "trustEmail": false,
+      "storeToken": false,
+      "firstBrokerLoginFlowAlias": "first broker login",
+      "alias": "corporate-oidc",
+      "displayName": "Corporate OIDC",
+      "providerId": "oidc",
+      "config": {
+        "issuer": "https://idp.example.com",
+        "authorizationUrl": "https://idp.example.com/oauth2/authorize",
+        "tokenUrl": "https://idp.example.com/oauth2/token",
+        "jwksUrl": "https://idp.example.com/oauth2/jwks",
+        "userInfoUrl": "https://idp.example.com/oauth2/userinfo",
+        "clientId": "keycloak-broker",
+        "clientSecret": "${env.UPSTREAM_OIDC_CLIENT_SECRET}",
+        "clientAuthMethod": "client_secret_post",
+        "defaultScope": "openid profile email",
+        "validateSignature": "true",
+        "useJwksUrl": "true",
+        "pkceEnabled": "true",
+        "pkceMethod": "S256",
+        "syncMode": "IMPORT"
+      }
+    }
+  ],
+  "components": {
+    "org.keycloak.storage.UserStorageProvider": [
+      {
+        "id": "example-ad",
+        "name": "example-active-directory",
+        "providerId": "ldap",
+        "providerType": "org.keycloak.storage.UserStorageProvider",
+        "config": {
+          "enabled": [
+            "true"
+          ],
+          "vendor": [
+            "ad"
+          ],
+          "priority": [
+            "0"
+          ],
+          "connectionUrl": [
+            "ldaps://dc1.example.com:636 ldaps://dc2.example.com:636"
+          ],
+          "startTls": [
+            "false"
+          ],
+          "authType": [
+            "simple"
+          ],
+          "bindDn": [
+            "CN=keycloak-readonly,OU=Service Accounts,DC=example,DC=com"
+          ],
+          "bindCredential": [
+            "${env.LDAP_BIND_CREDENTIAL}"
+          ],
+          "usersDn": [
+            "OU=Users,DC=example,DC=com"
+          ],
+          "usernameLDAPAttribute": [
+            "sAMAccountName"
+          ],
+          "rdnLDAPAttribute": [
+            "cn"
+          ],
+          "uuidLDAPAttribute": [
+            "objectGUID"
+          ],
+          "userObjectClasses": [
+            "person, organizationalPerson, user"
+          ],
+          "editMode": [
+            "READ_ONLY"
+          ],
+          "importEnabled": [
+            "true"
+          ],
+          "syncRegistrations": [
+            "false"
+          ],
+          "pagination": [
+            "true"
+          ],
+          "connectionPooling": [
+            "true"
+          ],
+          "searchScope": [
+            "2"
+          ],
+          "trustEmail": [
+            "false"
+          ],
+          "fullSyncPeriod": [
+            "-1"
+          ],
+          "changedSyncPeriod": [
+            "-1"
+          ]
+        },
+        "subComponents": {
+          "org.keycloak.storage.ldap.mappers.LDAPStorageMapper": [
+            {
+              "name": "example-ad-groups",
+              "providerId": "group-ldap-mapper",
+              "config": {
+                "groups.dn": [
+                  "OU=Groups,DC=example,DC=com"
+                ],
+                "group.name.ldap.attribute": [
+                  "cn"
+                ],
+                "group.object.classes": [
+                  "group"
+                ],
+                "groups.path": [
+                  "/"
+                ],
+                "preserve.group.inheritance": [
+                  "false"
+                ],
+                "ignore.missing.groups": [
+                  "false"
+                ],
+                "membership.ldap.attribute": [
+                  "member"
+                ],
+                "membership.attribute.type": [
+                  "DN"
+                ],
+                "membership.user.ldap.attribute": [
+                  "sAMAccountName"
+                ],
+                "memberof.ldap.attribute": [
+                  "memberOf"
+                ],
+                "mode": [
+                  "READ_ONLY"
+                ],
+                "user.roles.retrieve.strategy": [
+                  "LOAD_GROUPS_BY_MEMBER_ATTRIBUTE"
+                ],
+                "groups.ldap.filter": [
+                  "(cn=ai-users)"
+                ]
+              }
+            },
+            {
+              "name": "example-ad-account-state",
+              "providerId": "msad-user-account-control-mapper",
+              "config": {}
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "clientProfiles": {
+    "profiles": [
+      {
+        "name": "enterprise-exchange-downscope",
+        "description": "Do not issue scopes absent from the subject token",
+        "executors": [
+          {
+            "executorProviderId": "downscope-assertion-grant-enforcer",
+            "configuration": {}
+          }
+        ]
+      }
+    ]
+  },
+  "clientPolicies": {
+    "policies": [
+      {
+        "name": "enterprise-exchange-downscope",
+        "description": "Apply downscoping to every token exchange in this realm",
+        "enabled": true,
+        "conditions": [
+          {
+            "conditionProviderId": "grant-type",
+            "configuration": {
+              "grant_types": [
+                "urn:ietf:params:oauth:grant-type:token-exchange"
+              ]
+            }
+          }
+        ],
+        "profiles": [
+          "enterprise-exchange-downscope"
+        ]
+      }
+    ]
+  }
+}
