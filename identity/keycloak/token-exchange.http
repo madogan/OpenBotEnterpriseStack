@@ -1,0 +1,44 @@
+### Supported baseline: Keycloak Standard Token Exchange V2.
+### Replace placeholders locally. Use HTTPS outside a local development environment.
+### Authenticate the requesting client with HTTP Basic or another configured client authentication method.
+
+### 1. OpenBot exchanges the user's access token for Agent A.
+POST https://sso.example.com/realms/openbot-enterprise/protocol/openid-connect/token
+Authorization: Basic {{openbot_basic_auth}}
+Content-Type: application/x-www-form-urlencoded
+Accept: application/json
+
+grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Atoken-exchange&subject_token={{user_access_token}}&subject_token_type=urn%3Aietf%3Aparams%3Aoauth%3Atoken-type%3Aaccess_token&requested_token_type=urn%3Aietf%3Aparams%3Aoauth%3Atoken-type%3Aaccess_token&audience=agent-a&scope=documents.read%20inventory.read
+
+### 2. Agent A exchanges its incoming token for Agent B.
+POST https://sso.example.com/realms/openbot-enterprise/protocol/openid-connect/token
+Authorization: Basic {{agent_a_basic_auth}}
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Atoken-exchange&subject_token={{agent_a_token}}&subject_token_type=urn%3Aietf%3Aparams%3Aoauth%3Atoken-type%3Aaccess_token&requested_token_type=urn%3Aietf%3Aparams%3Aoauth%3Atoken-type%3Aaccess_token&audience=agent-b&scope=documents.read
+
+### 3. Agent B exchanges its incoming token for the MCP server.
+POST https://sso.example.com/realms/openbot-enterprise/protocol/openid-connect/token
+Authorization: Basic {{agent_b_basic_auth}}
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Atoken-exchange&subject_token={{agent_b_token}}&subject_token_type=urn%3Aietf%3Aparams%3Aoauth%3Atoken-type%3Aaccess_token&requested_token_type=urn%3Aietf%3Aparams%3Aoauth%3Atoken-type%3Aaccess_token&audience=https%3A%2F%2Fmcp.example.com%2Fmcp&scope=documents.read
+
+### MCP discovery: protected resource metadata (RFC 9728), path-specific well-known URI.
+GET https://mcp.example.com/.well-known/oauth-protected-resource/mcp
+
+### Preview only: obtain Agent A's own workload token for Keycloak delegation.
+POST https://sso.example.com/realms/openbot-enterprise/protocol/openid-connect/token
+Authorization: Basic {{agent_a_basic_auth}}
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials
+
+### Preview only: one delegated exchange with an actor token.
+### Requires token-exchange-delegation, parameterized-scopes, FGAP V2 permission,
+### and a user token containing may_act for agent-a. See README.md.
+POST https://sso.example.com/realms/openbot-enterprise/protocol/openid-connect/token
+Authorization: Basic {{agent_a_basic_auth}}
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Atoken-exchange&subject_token={{user_token_with_may_act}}&subject_token_type=urn%3Aietf%3Aparams%3Aoauth%3Atoken-type%3Aaccess_token&actor_token={{agent_a_workload_token}}&actor_token_type=urn%3Aietf%3Aparams%3Aoauth%3Atoken-type%3Aaccess_token&requested_token_type=urn%3Aietf%3Aparams%3Aoauth%3Atoken-type%3Aaccess_token

@@ -1,0 +1,35 @@
+{
+  "description": "Application-side policy used by validate_delegation.py. This is not a Keycloak realm export and is not imported into Keycloak.",
+  "issuer": "https://sso.example.com/realms/openbot-enterprise",
+  "max_lifetime_seconds": 300,
+  "hops": {
+    "agent-a": {
+      "audience": "agent-a",
+      "authorized_party": "openbot",
+      "current_actor": "openbot",
+      "allowed_scopes": [
+        "documents.read",
+        "inventory.read"
+      ],
+      "required_scope": "documents.read"
+    },
+    "agent-b": {
+      "audience": "agent-b",
+      "authorized_party": "agent-a",
+      "current_actor": "agent-a",
+      "allowed_scopes": [
+        "documents.read"
+      ],
+      "required_scope": "documents.read"
+    },
+    "mcp": {
+      "audience": "https://mcp.example.com/mcp",
+      "authorized_party": "agent-b",
+      "current_actor": "agent-b",
+      "allowed_scopes": [
+        "documents.read"
+      ],
+      "required_scope": "documents.read"
+    }
+  }
+}

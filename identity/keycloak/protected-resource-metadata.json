@@ -1,0 +1,12 @@
+{
+  "resource": "https://mcp.example.com/mcp",
+  "authorization_servers": [
+    "https://sso.example.com/realms/openbot-enterprise"
+  ],
+  "scopes_supported": [
+    "documents.read"
+  ],
+  "bearer_methods_supported": [
+    "header"
+  ]
+}
