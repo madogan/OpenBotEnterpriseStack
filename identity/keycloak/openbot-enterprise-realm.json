@@ -117,7 +117,7 @@
           }
         }
       ],
-      "secret": "${env.OPENBOT_CLIENT_SECRET}"
+      "secret": "${OPENBOT_CLIENT_SECRET}"
     },
     {
       "id": "agent-a-client",
@@ -162,7 +162,7 @@
           }
         }
       ],
-      "secret": "${env.AGENT_A_CLIENT_SECRET}"
+      "secret": "${AGENT_A_CLIENT_SECRET}"
     },
     {
       "id": "agent-b-client",
@@ -206,7 +206,7 @@
           }
         }
       ],
-      "secret": "${env.AGENT_B_CLIENT_SECRET}"
+      "secret": "${AGENT_B_CLIENT_SECRET}"
     },
     {
       "id": "mcp-documents-client",
@@ -302,7 +302,44 @@
         "display.on.consent.screen": "true",
         "consent.screen.text": "Read documents"
       },
-      "protocolMappers": []
+      "protocolMappers": [
+        {
+          "name": "audience-agent-a",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "agent-a",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "audience-agent-b",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "agent-b",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "audience-mcp-server",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "https://mcp.example.com/mcp",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
     },
     {
       "name": "inventory.read",
@@ -377,7 +414,7 @@
     {
       "username": "service-account-agent-a",
       "enabled": true,
-      "serviceAccountClientLink": "agent-a-client",
+      "serviceAccountClientId": "agent-a",
       "realmRoles": [
         "agent-a-workload"
       ]
@@ -385,7 +422,7 @@
     {
       "username": "service-account-agent-b",
       "enabled": true,
-      "serviceAccountClientLink": "agent-b-client",
+      "serviceAccountClientId": "agent-b",
       "realmRoles": [
         "agent-b-workload"
       ]
@@ -431,7 +468,7 @@
         "jwksUrl": "https://idp.example.com/oauth2/jwks",
         "userInfoUrl": "https://idp.example.com/oauth2/userinfo",
         "clientId": "keycloak-broker",
-        "clientSecret": "${env.UPSTREAM_OIDC_CLIENT_SECRET}",
+        "clientSecret": "${UPSTREAM_OIDC_CLIENT_SECRET}",
         "clientAuthMethod": "client_secret_post",
         "defaultScope": "openid profile email",
         "validateSignature": "true",
@@ -448,7 +485,6 @@
         "id": "example-ad",
         "name": "example-active-directory",
         "providerId": "ldap",
-        "providerType": "org.keycloak.storage.UserStorageProvider",
         "config": {
           "enabled": [
             "true"
@@ -472,7 +508,7 @@
             "CN=keycloak-readonly,OU=Service Accounts,DC=example,DC=com"
           ],
           "bindCredential": [
-            "${env.LDAP_BIND_CREDENTIAL}"
+            "${LDAP_BIND_CREDENTIAL}"
           ],
           "usersDn": [
             "OU=Users,DC=example,DC=com"
@@ -581,7 +617,7 @@
         "description": "Do not issue scopes absent from the subject token",
         "executors": [
           {
-            "executorProviderId": "downscope-assertion-grant-enforcer",
+            "executor": "downscope-assertion-grant-enforcer",
             "configuration": {}
           }
         ]
@@ -596,7 +632,7 @@
         "enabled": true,
         "conditions": [
           {
-            "conditionProviderId": "grant-type",
+            "condition": "grant-type",
             "configuration": {
               "grant_types": [
                 "urn:ietf:params:oauth:grant-type:token-exchange"

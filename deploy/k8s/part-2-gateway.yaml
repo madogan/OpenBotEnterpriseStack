@@ -1,4 +1,4 @@
-# EXAMPLE — Kubernetes gateway for Part 2. Unverified at runtime.
+# EXAMPLE — Kubernetes gateway for Part 2. Not installed into a cluster; manifests validated statically.
 # The gateway, Presidio and egress proxy need these objects in namespace ai-gateway:
 #   Secret llm-gateway: LITELLM_MASTER_KEY, LITELLM_SALT_KEY, DATABASE_URL,
 #     MODEL_SERVER_API_KEY (DATABASE_URL: a PostgreSQL database dedicated to LiteLLM)

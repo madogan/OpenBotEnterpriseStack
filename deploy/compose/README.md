@@ -4,7 +4,7 @@ Local, step-by-step Docker Compose profiles for **OpenBotEnterpriseStack**.
 
 **Series part:** Part 2 — Core Self-Hosting (extended by Parts 3–6).
 
-**Status:** Example. The YAML has been parsed, but this profile has not been run end to end with containers. Use it only for local evaluation.
+**Status:** Tested locally on 1 January 2027 with Docker 29.9.2 and Docker Compose v5.6.1, using OpenBot v1.4.3. The gateway services (LiteLLM, its database, Presidio and the Squid egress proxy), the supervisor, the LangGraph engine, PostgreSQL and object storage started. The OpenBot server did not start, because OpenBot v1.4.3 refuses to start without `CPK_INTELLIGENCE_API_KEY` or `COPILOTKIT_LICENSE_TOKEN`, and neither was available for this test. Use this profile only for local evaluation.
 
 ## Part 2: OpenBot with an LLM Gateway
 
@@ -50,4 +50,31 @@ Requires Docker Compose v2.24 or later for `!reset`. Stop the Compose services w
 - Set `COMPUTER_RUNTIME=runsc` in `deploy/compose/.env` if gVisor is installed. Without it, computers use ordinary containers.
 - Do not add an administrator Model credential in OpenBot's Admin → Vault unless it is also a gateway virtual key: that credential takes precedence over the configured one. Keep personal AI connections disabled and avoid adding direct model keys.
 - PostgreSQL 16, Presidio and Squid use evaluation tags. Pin reviewed digests before any shared use.
-- The gateway Docker configuration, Squid settings and end-to-end startup have not been verified at runtime.
+- The OpenBot server, the per-user computers created by the supervisor, and a model call from OpenBot through the gateway were not exercised, because the server needs an Intelligence key or license.
+
+## Local verification (1 January 2027)
+
+Tested locally with Docker 29.9.2 and Docker Compose v5.6.1 on Windows with Docker Desktop. No paid model key was used: `services/llm-gateway/config.yaml` was pointed at a local OpenAI-compatible mock server attached to the `gateway-egress` network under the alias `mock-llm`, with a dummy `MODEL_SERVER_API_KEY`.
+
+| Check | Result |
+| --- | --- |
+| `part-2.sh config` | Compose configuration valid |
+| LiteLLM `/health/liveliness` | 200 |
+| `/v1/models` and chat without a key, or with an invalid key | 401 |
+| Chat with the virtual key from `create-virtual-key.py` | 200, answered by the mock model |
+| Chat with a model outside the key's allowlist (`gpt-4o`) | 403 `key_model_access_denied` |
+| Presidio: `EMAIL_ADDRESS`, `PHONE_NUMBER`, `PERSON` | Masked before the request reached the model, including tool-call arguments and tool results |
+| Presidio: `CREDIT_CARD`, `US_SSN` | Request blocked with 400 |
+| Virtual key `rpm_limit` and `tpm_limit` | Exceeding requests rejected with 429 |
+| Virtual key `max_budget` | Exceeded budget rejected with 422 once spend was recorded |
+| Squid: `CONNECT` to the allowed domain `example.com` | Tunneled (200) |
+| Squid: other domains, plain HTTP, private addresses | 403 |
+| `engine`, `model-access`, `gateway-data` networks | No outbound internet access; the LangGraph engine could not resolve the gateway or the internet directly |
+| `default` network without the proxy | Outbound access possible (see Limitations) |
+
+Two problems were found and fixed during this test:
+
+- The Squid container exited at startup because the `proxy` user cannot write to `/dev/stdout` or `/dev/stderr`. Its logs now go to `/var/log/squid/`.
+- Budget enforcement depends on LiteLLM knowing a price for the upstream model. With an unpriced mock model name, spend stayed at 0 and the budget was never reached.
+
+LiteLLM reads `config.yaml` only at startup. After editing it, recreate or restart the `llm-gateway` container.

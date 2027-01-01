@@ -169,7 +169,7 @@ OpenBotEnterpriseStack/
 
 **Currently at: Part 3 — Enterprise Identity and Multi-Agent Delegation (draft).**
 
-The repository contains Part 2 example deployment profiles for Docker Compose and Kubernetes, an LLM Gateway configuration, and the Part 3 reference Keycloak realm with token exchange examples and a delegation validator. The Helm values have been rendered offline and the identity validator runs an offline demo; the full stack and the realm import have not been run end to end. Later parts remain placeholders. The Part 3 blog link in the roadmap is a placeholder until publication.
+The repository contains Part 2 example deployment profiles for Docker Compose and Kubernetes, an LLM Gateway configuration, and the Part 3 reference Keycloak realm with token exchange examples and a delegation validator. Tested locally on 1 January 2027 with Docker Compose v5.6.1 and Keycloak 26.8.4: the Part 2 gateway services (LiteLLM with Presidio, virtual keys, budgets and limits, and the Squid egress proxy) ran with a local mock model, and the Part 3 realm imported into Keycloak and completed the standard token exchange chain, checked with the delegation validator. The OpenBot server itself was not started, because it requires an Intelligence key or license, and the Kubernetes manifests were only validated statically. Later parts remain placeholders.
 
 ## Documentation
 
